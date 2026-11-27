@@ -1,0 +1,65 @@
+name: "Toolpulse check"
+description: "Check your MCP server on every release: fails on hidden-instruction flags or unexpected tool changes."
+author: "Avanciq"
+branding:
+  icon: "activity"
+  color: "green"
+inputs:
+  server:
+    description: "Registry name (io.github.you/server) or public https MCP URL of your server."
+    required: true
+  tool:
+    description: "Only check this tool (optional)."
+    required: false
+    default: ""
+  approved-hash-file:
+    description: "File in your repo holding the approved tool-surface hash. If the hash changes, the check fails until you commit the new one."
+    required: false
+    default: ".toolpulse-hash"
+  update-hash:
+    description: "Write the current hash into approved-hash-file (use on the release you reviewed)."
+    required: false
+    default: "false"
+  fail-on-flags:
+    description: "Fail when a tool carries a hidden-instruction flag."
+    required: false
+    default: "true"
+  fail-on-change:
+    description: "Fail when the tool surface differs from the approved hash."
+    required: false
+    default: "true"
+  fail-on-down:
+    description: "Fail when the server did not answer."
+    required: false
+    default: "false"
+  api-key:
+    description: "Free Toolpulse key (optional, raises 20 to 1,000 checks a day)."
+    required: false
+    default: ""
+  api-base:
+    description: "Toolpulse address."
+    required: false
+    default: "https://toolpulse.avanciq.com"
+outputs:
+  current-hash:
+    description: "Current tool-surface hash."
+    value: ${{ steps.check.outputs.current-hash }}
+  flags:
+    description: "Number of hidden-instruction flags."
+    value: ${{ steps.check.outputs.flags }}
+runs:
+  using: "composite"
+  steps:
+    - id: check
+      shell: bash
+      env:
+        TP_SERVER: ${{ inputs.server }}
+        TP_TOOL: ${{ inputs.tool }}
+        TP_HASH_FILE: ${{ inputs.approved-hash-file }}
+        TP_UPDATE: ${{ inputs.update-hash }}
+        TP_FAIL_FLAGS: ${{ inputs.fail-on-flags }}
+        TP_FAIL_CHANGE: ${{ inputs.fail-on-change }}
+        TP_FAIL_DOWN: ${{ inputs.fail-on-down }}
+        TP_KEY: ${{ inputs.api-key }}
+        TP_API: ${{ inputs.api-base }}
+      run: python3 "${{ github.action_path }}/toolpulse_check.py"
